@@ -893,6 +893,32 @@ def lista_cierre_de_caja(request):
 
 
 
+#--------------------- apps/CarritoApp/views.py
+from django.shortcuts import redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from django.contrib import messages
+from apps.CarritoApp.models import Factura
+
+@require_POST
+def actualizar_estado_entrega(request, factura_id):
+    estado = request.POST.get("estado")
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+
+    # Validar valores esperados
+    validos = {"pendiente", "aceptado", "rechazado"}
+    if estado not in validos:
+        messages.error(request, "Estado inválido.")
+        return redirect(next_url)
+
+    factura = get_object_or_404(Factura, pk=factura_id)
+    factura.estado_entrega = estado
+    factura.save(update_fields=["estado_entrega"])
+
+    messages.success(request, "Estado de entrega actualizado.")
+    return redirect(next_url)
+
+
+
 
 
 
@@ -1347,32 +1373,37 @@ import base64
 
 def levantar_imagen_usuario(request, pk):
     factura = get_object_or_404(Factura, pk=pk)
-    if request.method == 'POST':
-        if 'captured_image' in request.POST:  # Si viene desde la cámara
-            captured_image_data = request.POST['captured_image']
-            if captured_image_data:
-                # Procesar datos base64
-                format, imgstr = captured_image_data.split(';base64,')
-                ext = format.split('/')[-1]
-                image_file = ContentFile(base64.b64decode(imgstr), name=f"factura_{factura.numero_factura}.{ext}")
-                
-                # Eliminar imagen anterior si existe
-                if factura.imagen_factura:
-                    factura.imagen_factura.delete(save=False)
-                
-                # Asignar nueva imagen y guardar
-                factura.imagen_factura = image_file
-                factura.save()
-                return redirect('CarritoApp:facturas_usuario')
 
-        else:  # Si viene desde el formulario de carga
-            form = FacturaImagenForm(request.POST, request.FILES, instance=factura)
-            if form.is_valid():
-                form.save()
-                return redirect('CarritoApp:facturas_usuario')
+    if request.method == 'POST':
+
+        # Opción cámara (base64)
+        captured_image_data = request.POST.get('captured_image')
+        if captured_image_data:
+            format, imgstr = captured_image_data.split(';base64,')
+            ext = format.split('/')[-1] or 'jpg'
+            image_file = ContentFile(base64.b64decode(imgstr), name=f"factura_{factura.numero_factura}.{ext}")
+
+            if factura.imagen_factura:
+                factura.imagen_factura.delete(save=False)
+
+            factura.imagen_factura = image_file
+            factura.save(update_fields=['imagen_factura'])
+            return redirect('CarritoApp:facturas_usuario')
+
+        # Opción archivo
+        form = FacturaImagenForm(request.POST, request.FILES, instance=factura)
+        if form.is_valid():
+            # borro anterior si suben nueva
+            if 'imagen_factura' in form.changed_data and factura.imagen_factura:
+                factura.imagen_factura.delete(save=False)
+            form.save()
+            return redirect('CarritoApp:facturas_usuario')
     else:
         form = FacturaImagenForm(instance=factura)
+
     return render(request, 'levantar_imagen_usuario.html', {'form': form, 'factura': factura})
+
+
 
 
 

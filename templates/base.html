@@ -80,6 +80,23 @@
 }
 </style>
 
+<style>
+  /* Forzar que el toggler NO ocupe toda la fila */
+  .navbar .navbar-toggler{
+    width: auto !important;
+    display: inline-flex !important;
+    margin-left: auto;            /* empuja a la derecha */
+  }
+  /* Asegurar que el contenedor de la navbar sea flex (por si algo lo pisa) */
+  .navbar .container-fluid{
+    display: flex !important;
+    align-items: center !important;
+    gap: .5rem;
+  }
+</style>
+
+
+
 <body>
     <button id="btn-mensaje-flotante"
             class="btn rounded-circle shadow mensaje-float-up"
