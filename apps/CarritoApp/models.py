@@ -303,3 +303,15 @@ class MensajeCliente(models.Model):
 
     def __str__(self):
         return f"{self.id} - {self.apellido}, {self.nombre}"
+
+# ----------------- Estado de chat para n8n ----------------- #
+class ChatEstado(models.Model):
+    cliente_jid = models.CharField(max_length=64, primary_key=True)
+    esperando_opcion = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'CarritoApp_chat_estado'
+
+    def __str__(self):
+        return f"{self.cliente_jid} - esperando={self.esperando_opcion}"
